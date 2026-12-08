@@ -83,5 +83,8 @@ jobs:
       - name: Install locked development environment
         run: uv sync --locked --all-groups
 
+      - name: Run tests without optional agent extra
+        run: uv run --no-sync pytest -q
+
       - name: Run CLI help smoke test
-        run: uv run pygog --help
+        run: uv run --no-sync pygog --help

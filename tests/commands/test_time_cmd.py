@@ -1,11 +1,11 @@
 from __future__ import annotations
 
+import re
 import warnings
 from datetime import UTC, datetime, timedelta, timezone
 from types import SimpleNamespace
 from unittest.mock import patch
 
-import click
 import pytest
 from typer.testing import CliRunner
 
@@ -13,6 +13,11 @@ from pygog import cli
 from pygog.commands import time_cmd
 
 runner = CliRunner()
+_ANSI_RE = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
+
+
+def _strip_ansi(text: str) -> str:
+    return _ANSI_RE.sub("", text)
 
 
 class _FixedDateTime:
@@ -62,9 +67,9 @@ def test_time_now_utc_is_case_insensitive_and_avoids_duplicate_output(monkeypatc
 
     result, caught = _invoke_now(["--timezone", tz_arg])
 
-    assert result.exit_code == 0, click.unstyle(result.output)
+    assert result.exit_code == 0, _strip_ansi(result.output)
     assert caught == []
-    lines = click.unstyle(result.stdout).strip().splitlines()
+    lines = _strip_ansi(result.stdout).strip().splitlines()
     assert lines == ["UTC: 2026-12-08 10:15:30 UTC"]
 
 
@@ -85,9 +90,9 @@ def test_time_now_local_includes_timezone_name_and_utc(monkeypatch, tz_arg):
     args = [] if tz_arg is None else ["--timezone", tz_arg]
     result, caught = _invoke_now(args)
 
-    assert result.exit_code == 0, click.unstyle(result.output)
+    assert result.exit_code == 0, _strip_ansi(result.output)
     assert caught == []
-    lines = click.unstyle(result.stdout).strip().splitlines()
+    lines = _strip_ansi(result.stdout).strip().splitlines()
     assert lines == [
         "Local: 2026-12-08 15:45:30 IST",
         "UTC: 2026-12-08 10:15:30",
@@ -100,9 +105,9 @@ def test_time_now_iana_timezone_displays_zone_time_and_utc(monkeypatch):
 
     result, caught = _invoke_now(["--timezone", "Asia/Kolkata"])
 
-    assert result.exit_code == 0, click.unstyle(result.output)
+    assert result.exit_code == 0, _strip_ansi(result.output)
     assert caught == []
-    lines = click.unstyle(result.stdout).strip().splitlines()
+    lines = _strip_ansi(result.stdout).strip().splitlines()
     assert lines == [
         "Asia/Kolkata: 2026-12-08 15:45:30 IST",
         "UTC: 2026-12-08 10:15:30",
@@ -115,9 +120,9 @@ def test_time_now_uses_configured_timezone_when_option_is_omitted(monkeypatch):
 
     result, caught = _invoke_now([], configured_timezone="utc")
 
-    assert result.exit_code == 0, click.unstyle(result.output)
+    assert result.exit_code == 0, _strip_ansi(result.output)
     assert caught == []
-    lines = click.unstyle(result.stdout).strip().splitlines()
+    lines = _strip_ansi(result.stdout).strip().splitlines()
     assert lines == ["UTC: 2026-12-08 10:15:30 UTC"]
 
 
@@ -127,13 +132,13 @@ def test_time_now_rejects_unknown_or_invalid_timezone(bad_tz):
 
     assert result.exit_code == 1
     assert caught == []
-    output = click.unstyle(result.output)
+    output = _strip_ansi(result.output)
     assert f"Unknown timezone: {bad_tz}" in output
 
 
 def test_time_now_real_clock_runs_without_deprecation_warning():
     for args in ([], ["--timezone", "UTC"], ["--timezone", "utc"], ["--timezone", "Asia/Kolkata"]):
         result, caught = _invoke_now(args)
-        assert result.exit_code == 0, click.unstyle(result.output)
+        assert result.exit_code == 0, _strip_ansi(result.output)
         assert caught == []
-        assert "UTC:" in click.unstyle(result.stdout)
+        assert "UTC:" in _strip_ansi(result.stdout)

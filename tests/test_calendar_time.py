@@ -1,8 +1,8 @@
+import re
 from datetime import datetime, timedelta, timezone
 from unittest.mock import MagicMock
 from zoneinfo import ZoneInfo
 
-import click
 import pytest
 from typer.testing import CliRunner
 
@@ -11,6 +11,11 @@ from pygog.services.calendar import CalendarService
 from pygog.utils import datetime as datetime_utils
 
 runner = CliRunner()
+_ANSI_RE = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
+
+
+def _strip_ansi(text: str) -> str:
+    return _ANSI_RE.sub("", text)
 
 
 @pytest.fixture
@@ -125,7 +130,7 @@ def test_events_today_uses_resolved_timezone_and_aware_range(monkeypatch):
         ["events", "--today", "--timezone", "Asia/Kolkata"],
     )
 
-    assert result.exit_code == 0, click.unstyle(result.output)
+    assert result.exit_code == 0, _strip_ansi(result.output)
     kwargs = service.list_events.call_args.kwargs
     assert kwargs["time_min"] == datetime(2025, 1, 16, 0, 0, tzinfo=ZoneInfo("Asia/Kolkata"))
     assert kwargs["time_max"] == datetime(2025, 1, 17, 0, 0, tzinfo=ZoneInfo("Asia/Kolkata"))
@@ -144,7 +149,7 @@ def test_events_tomorrow_starts_at_next_local_midnight(monkeypatch):
         ["events", "--tomorrow", "--timezone", "UTC"],
     )
 
-    assert result.exit_code == 0, click.unstyle(result.output)
+    assert result.exit_code == 0, _strip_ansi(result.output)
     kwargs = service.list_events.call_args.kwargs
     assert kwargs["time_min"] == datetime(2025, 1, 16, 0, 0, tzinfo=ZoneInfo("UTC"))
     assert kwargs["time_max"] == datetime(2025, 1, 17, 0, 0, tzinfo=ZoneInfo("UTC"))
@@ -168,7 +173,7 @@ def test_events_manual_from_to_interpret_naive_values_in_selected_timezone(monke
         ],
     )
 
-    assert result.exit_code == 0, click.unstyle(result.output)
+    assert result.exit_code == 0, _strip_ansi(result.output)
     kwargs = service.list_events.call_args.kwargs
     assert kwargs["time_min"] == datetime(2025, 1, 16, 9, 0, tzinfo=ZoneInfo("Asia/Kolkata"))
     assert kwargs["time_max"] == datetime(2025, 1, 16, 10, 0, tzinfo=ZoneInfo("Asia/Kolkata"))
@@ -185,7 +190,7 @@ def test_search_tomorrow_uses_local_day_range(monkeypatch):
         ["search", "planning", "--tomorrow", "--timezone", "Asia/Kolkata"],
     )
 
-    assert result.exit_code == 0, click.unstyle(result.output)
+    assert result.exit_code == 0, _strip_ansi(result.output)
     kwargs = service.list_events.call_args.kwargs
     assert kwargs["time_min"] == datetime(2025, 1, 17, 0, 0, tzinfo=ZoneInfo("Asia/Kolkata"))
     assert kwargs["time_max"] == datetime(2025, 1, 18, 0, 0, tzinfo=ZoneInfo("Asia/Kolkata"))
@@ -211,7 +216,7 @@ def test_search_manual_from_to_uses_aware_ranges(monkeypatch):
         ],
     )
 
-    assert result.exit_code == 0, click.unstyle(result.output)
+    assert result.exit_code == 0, _strip_ansi(result.output)
     kwargs = service.list_events.call_args.kwargs
     assert kwargs["time_min"] == datetime(2025, 1, 16, 9, 0, tzinfo=ZoneInfo("Asia/Kolkata"))
     assert kwargs["time_max"] == datetime(2025, 1, 16, 10, 0, tzinfo=ZoneInfo("Asia/Kolkata"))
@@ -232,7 +237,7 @@ def test_search_rejects_incompatible_relative_and_manual_ranges(monkeypatch, arg
     result = runner.invoke(calendar_cmd.app, ["search", "planning", *args])
 
     assert result.exit_code != 0
-    assert message in click.unstyle(result.output)
+    assert message in _strip_ansi(result.output)
     service.list_events.assert_not_called()
 
 
@@ -256,7 +261,7 @@ def test_events_days_and_default_ranges_are_aware(monkeypatch):
         ),
     ):
         result = runner.invoke(calendar_cmd.app, args)
-        assert result.exit_code == 0, click.unstyle(result.output)
+        assert result.exit_code == 0, _strip_ansi(result.output)
         kwargs = service.list_events.call_args.kwargs
         assert kwargs["time_min"] == expected_min
         assert kwargs["time_max"] == expected_max
@@ -270,7 +275,7 @@ def test_events_week_is_local_midnight_to_next_week(monkeypatch):
 
     result = runner.invoke(calendar_cmd.app, ["events", "--week", "--timezone", "UTC"])
 
-    assert result.exit_code == 0, click.unstyle(result.output)
+    assert result.exit_code == 0, _strip_ansi(result.output)
     kwargs = service.list_events.call_args.kwargs
     assert kwargs["time_min"] == datetime(2025, 1, 13, 0, 0, tzinfo=ZoneInfo("UTC"))
     assert kwargs["time_max"] == datetime(2025, 1, 20, 0, 0, tzinfo=ZoneInfo("UTC"))
@@ -284,7 +289,7 @@ def test_search_today_and_days_ranges_are_aware(monkeypatch):
     _freeze_now(monkeypatch, fixed)
 
     result = runner.invoke(calendar_cmd.app, ["search", "planning", "--today", "--timezone", "UTC"])
-    assert result.exit_code == 0, click.unstyle(result.output)
+    assert result.exit_code == 0, _strip_ansi(result.output)
     kwargs = service.list_events.call_args.kwargs
     assert kwargs["time_min"] == datetime(2025, 1, 15, 0, 0, tzinfo=ZoneInfo("UTC"))
     assert kwargs["time_max"] == datetime(2025, 1, 16, 0, 0, tzinfo=ZoneInfo("UTC"))
@@ -292,7 +297,7 @@ def test_search_today_and_days_ranges_are_aware(monkeypatch):
     result = runner.invoke(
         calendar_cmd.app, ["search", "planning", "--days", "2", "--timezone", "UTC"]
     )
-    assert result.exit_code == 0, click.unstyle(result.output)
+    assert result.exit_code == 0, _strip_ansi(result.output)
     kwargs = service.list_events.call_args.kwargs
     assert kwargs["time_min"] == fixed - timedelta(days=30)
     assert kwargs["time_max"] == fixed + timedelta(days=2)
@@ -302,7 +307,7 @@ def test_search_rejects_today_and_days_together(monkeypatch):
     result = runner.invoke(calendar_cmd.app, ["search", "planning", "--today", "--days", "2"])
 
     assert result.exit_code != 0
-    assert "cannot be combined" in click.unstyle(result.output)
+    assert "cannot be combined" in _strip_ansi(result.output)
 
 
 def test_service_rejects_naive_create_datetime(calendar_service):
@@ -435,7 +440,7 @@ def test_invalid_manual_range_values_use_typer_validation(monkeypatch, args, opt
     result = runner.invoke(calendar_cmd.app, [*args, "--timezone", "UTC"])
 
     assert result.exit_code != 0
-    output = click.unstyle(result.output)
+    output = _strip_ansi(result.output)
     assert option_name in output
     assert "Invalid datetime" in output
     assert "Traceback" not in output
