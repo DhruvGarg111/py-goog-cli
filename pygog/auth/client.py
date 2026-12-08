@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Mapping
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any, cast
 
 from google.auth.transport.requests import Request
@@ -92,8 +92,8 @@ class AuthenticationError(RuntimeError):
 def _aware_utc(value: datetime) -> datetime:
     """Return a credential expiry as an aware UTC datetime."""
     if value.tzinfo is None:
-        return value.replace(tzinfo=timezone.utc)
-    return value.astimezone(timezone.utc)
+        return value.replace(tzinfo=UTC)
+    return value.astimezone(UTC)
 
 
 class _StoredCredentials(Credentials):
@@ -104,7 +104,7 @@ class _StoredCredentials(Credentials):
         # A missing expiry must never be treated as an indefinitely valid token.
         if self.expiry is None:
             return True
-        return datetime.now(timezone.utc) >= (_aware_utc(self.expiry) - timedelta(minutes=5))
+        return datetime.now(UTC) >= (_aware_utc(self.expiry) - timedelta(minutes=5))
 
 
 def get_scopes_for_services(
@@ -200,7 +200,7 @@ class GoogleAuthClient:
         # google-auth currently returns a naive UTC datetime from this contract.
         # Keep the public credential expiry unambiguously timezone-aware.
         if credentials.expiry is None:
-            credentials.expiry = datetime.now(timezone.utc) - timedelta(minutes=5)
+            credentials.expiry = datetime.now(UTC) - timedelta(minutes=5)
         else:
             credentials.expiry = _aware_utc(credentials.expiry)
         return cast(_StoredCredentials, credentials)

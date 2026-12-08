@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -103,7 +103,7 @@ def test_authorize_serializes_expiry_and_requests_verified_identity(monkeypatch)
     keyring = FakeKeyring()
     auth = _client(monkeypatch, keyring)
     credentials = _credentials(
-        expiry=datetime.now(timezone.utc) + timedelta(hours=1),
+        expiry=datetime.now(UTC) + timedelta(hours=1),
     )
     calls = []
     _flow(monkeypatch, credentials, calls)
@@ -131,7 +131,7 @@ def test_authorize_uses_trusted_configured_client_id_for_audience(monkeypatch):
     keyring = FakeKeyring()
     auth = _client(monkeypatch, keyring)
     credentials = _credentials(
-        expiry=datetime.now(timezone.utc) + timedelta(hours=1),
+        expiry=datetime.now(UTC) + timedelta(hours=1),
         client_id="untrusted-credential-client",
     )
     calls = []
@@ -150,7 +150,7 @@ def test_authorize_fails_closed_when_configured_client_id_is_missing(monkeypatch
     auth = _client(monkeypatch, keyring)
     auth._credentials_manager.get_client_config.return_value.pop("client_id")
     credentials = _credentials(
-        expiry=datetime.now(timezone.utc) + timedelta(hours=1),
+        expiry=datetime.now(UTC) + timedelta(hours=1),
         client_id="untrusted-credential-client",
     )
     calls = []
@@ -169,7 +169,7 @@ def test_authorize_passes_consent_prompt_only_when_requested(monkeypatch):
     for force_consent, expected in ((False, None), (True, "consent")):
         keyring = FakeKeyring()
         auth = _client(monkeypatch, keyring)
-        credentials = _credentials(expiry=datetime.now(timezone.utc) + timedelta(hours=1))
+        credentials = _credentials(expiry=datetime.now(UTC) + timedelta(hours=1))
         calls = []
         _flow(monkeypatch, credentials, calls)
         monkeypatch.setattr(
@@ -203,7 +203,7 @@ def test_reauthorization_preserves_existing_refresh_token(monkeypatch):
     auth = _client(monkeypatch, keyring)
     credentials = _credentials(
         refresh_token=None,
-        expiry=datetime.now(timezone.utc) + timedelta(hours=1),
+        expiry=datetime.now(UTC) + timedelta(hours=1),
     )
     calls = []
     _flow(monkeypatch, credentials, calls)
@@ -235,7 +235,7 @@ def test_reauthorization_does_not_preserve_refresh_token_for_mismatched_client(m
     auth = _client(monkeypatch, keyring)
     credentials = _credentials(
         refresh_token=None,
-        expiry=datetime.now(timezone.utc) + timedelta(hours=1),
+        expiry=datetime.now(UTC) + timedelta(hours=1),
     )
     calls = []
     _flow(monkeypatch, credentials, calls)
@@ -266,7 +266,7 @@ def test_reauthorization_does_not_preserve_refresh_token_for_mismatched_account(
     auth = _client(monkeypatch, keyring)
     credentials = _credentials(
         refresh_token=None,
-        expiry=datetime.now(timezone.utc) + timedelta(hours=1),
+        expiry=datetime.now(UTC) + timedelta(hours=1),
     )
     calls = []
     _flow(monkeypatch, credentials, calls)
@@ -285,7 +285,7 @@ def test_reauthorization_does_not_preserve_refresh_token_for_mismatched_account(
 def test_authorize_refuses_to_store_mismatched_authenticated_identity(monkeypatch):
     keyring = FakeKeyring()
     auth = _client(monkeypatch, keyring)
-    credentials = _credentials(expiry=datetime.now(timezone.utc) + timedelta(hours=1))
+    credentials = _credentials(expiry=datetime.now(UTC) + timedelta(hours=1))
     calls = []
     _flow(monkeypatch, credentials, calls)
     monkeypatch.setattr(
@@ -319,13 +319,13 @@ def _stored_token(expiry=None, refresh_token="refresh-token"):
 
 
 def test_get_credentials_restores_aware_expiry_refreshes_and_persists(monkeypatch):
-    old_expiry = (datetime.now(timezone.utc) - timedelta(hours=1)).replace(tzinfo=None)
+    old_expiry = (datetime.now(UTC) - timedelta(hours=1)).replace(tzinfo=None)
     keyring = FakeKeyring(_stored_token(old_expiry.isoformat(timespec="seconds") + "Z"))
     auth = _client(monkeypatch, keyring)
 
     def refresh(credentials, request):
         credentials.token = "new-access-token"
-        credentials.expiry = datetime.now(timezone.utc) + timedelta(hours=1)
+        credentials.expiry = datetime.now(UTC) + timedelta(hours=1)
 
     monkeypatch.setattr(Credentials, "refresh", refresh)
 
@@ -339,7 +339,7 @@ def test_get_credentials_restores_aware_expiry_refreshes_and_persists(monkeypatc
 
 
 def test_get_credentials_preserves_raw_account_for_legacy_keyring_lookup(monkeypatch):
-    expiry = (datetime.now(timezone.utc) + timedelta(hours=1)).isoformat(timespec="seconds") + "Z"
+    expiry = (datetime.now(UTC) + timedelta(hours=1)).isoformat(timespec="seconds") + "Z"
     keyring = FakeKeyring(_stored_token(expiry, refresh_token=None))
     auth = _client(monkeypatch, keyring)
 
@@ -362,16 +362,14 @@ def test_missing_expiry_is_not_treated_as_valid(monkeypatch):
 
 def test_missing_access_token_with_future_expiry_refreshes(monkeypatch):
     keyring = FakeKeyring(
-        _stored_token(
-            (datetime.now(timezone.utc) + timedelta(hours=1)).isoformat(timespec="seconds") + "Z"
-        )
+        _stored_token((datetime.now(UTC) + timedelta(hours=1)).isoformat(timespec="seconds") + "Z")
     )
     keyring.token_data["token"] = None
     auth = _client(monkeypatch, keyring)
 
     def refresh(credentials, request):
         credentials.token = "new-access-token"
-        credentials.expiry = datetime.now(timezone.utc) + timedelta(hours=1)
+        credentials.expiry = datetime.now(UTC) + timedelta(hours=1)
 
     monkeypatch.setattr(Credentials, "refresh", refresh)
 
@@ -384,7 +382,7 @@ def test_missing_access_token_with_future_expiry_refreshes(monkeypatch):
 def test_missing_access_token_without_refresh_token_remains_invalid(monkeypatch):
     keyring = FakeKeyring(
         _stored_token(
-            (datetime.now(timezone.utc) + timedelta(hours=1)).isoformat(timespec="seconds") + "Z",
+            (datetime.now(UTC) + timedelta(hours=1)).isoformat(timespec="seconds") + "Z",
             refresh_token=None,
         )
     )
@@ -400,7 +398,7 @@ def test_missing_access_token_without_refresh_token_remains_invalid(monkeypatch)
 
 @pytest.mark.parametrize("metadata_field", ["account", "verified_account"])
 def test_get_credentials_rejects_mismatched_stored_provenance(monkeypatch, metadata_field):
-    expiry = (datetime.now(timezone.utc) + timedelta(hours=1)).isoformat(timespec="seconds") + "Z"
+    expiry = (datetime.now(UTC) + timedelta(hours=1)).isoformat(timespec="seconds") + "Z"
     token_data = _stored_token(expiry, refresh_token=None)
     token_data[metadata_field] = "other@example.com"
     auth = _client(monkeypatch, FakeKeyring(token_data))
@@ -411,7 +409,7 @@ def test_get_credentials_rejects_mismatched_stored_provenance(monkeypatch, metad
 
 @pytest.mark.parametrize("metadata_field", ["account", "verified_account"])
 def test_refresh_rejects_mismatched_stored_provenance_before_refresh(monkeypatch, metadata_field):
-    expiry = (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat(timespec="seconds") + "Z"
+    expiry = (datetime.now(UTC) - timedelta(hours=1)).isoformat(timespec="seconds") + "Z"
     token_data = _stored_token(expiry)
     token_data[metadata_field] = "other@example.com"
     auth = _client(monkeypatch, FakeKeyring(token_data))
@@ -425,7 +423,7 @@ def test_refresh_rejects_mismatched_stored_provenance_before_refresh(monkeypatch
 
 
 def test_legacy_token_without_provenance_metadata_is_allowed(monkeypatch):
-    expiry = (datetime.now(timezone.utc) + timedelta(hours=1)).isoformat(timespec="seconds") + "Z"
+    expiry = (datetime.now(UTC) + timedelta(hours=1)).isoformat(timespec="seconds") + "Z"
     auth = _client(monkeypatch, FakeKeyring(_stored_token(expiry, refresh_token=None)))
 
     credentials = auth.get_credentials("user@example.com")
@@ -435,7 +433,7 @@ def test_legacy_token_without_provenance_metadata_is_allowed(monkeypatch):
 
 
 def test_refresh_failure_is_typed_and_guides_reauthentication(monkeypatch):
-    old_expiry = (datetime.now(timezone.utc) - timedelta(hours=1)).replace(tzinfo=None)
+    old_expiry = (datetime.now(UTC) - timedelta(hours=1)).replace(tzinfo=None)
     keyring = FakeKeyring(_stored_token(old_expiry.isoformat(timespec="seconds") + "Z"))
     auth = _client(monkeypatch, keyring)
 
@@ -454,7 +452,7 @@ def test_refresh_failure_is_typed_and_guides_reauthentication(monkeypatch):
 
 
 def test_refresh_without_expiry_does_not_masquerade_as_valid(monkeypatch):
-    old_expiry = (datetime.now(timezone.utc) - timedelta(hours=1)).replace(tzinfo=None)
+    old_expiry = (datetime.now(UTC) - timedelta(hours=1)).replace(tzinfo=None)
     keyring = FakeKeyring(_stored_token(old_expiry.isoformat(timespec="seconds") + "Z"))
     auth = _client(monkeypatch, keyring)
 
@@ -472,7 +470,7 @@ def test_refresh_without_expiry_does_not_masquerade_as_valid(monkeypatch):
 
 
 def test_authorized_user_serialization_can_be_loaded_from_json(monkeypatch):
-    source = _credentials(expiry=datetime.now(timezone.utc) + timedelta(hours=1))
+    source = _credentials(expiry=datetime.now(UTC) + timedelta(hours=1))
     keyring = FakeKeyring(json.loads(source.to_json()))
     auth = _client(monkeypatch, keyring)
 

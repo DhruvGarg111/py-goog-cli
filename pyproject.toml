@@ -8,7 +8,7 @@ dynamic = ["version"]
 description = "Python CLI for Google services (Gmail, Calendar, Drive, Tasks, and more)"
 readme = "README.md"
 license = "MIT"
-requires-python = ">=3.10"
+requires-python = ">=3.12"
 authors = [
     { name = "pygog contributors" }
 ]
@@ -20,29 +20,37 @@ classifiers = [
     "License :: OSI Approved :: MIT License",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.10",
-    "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
     "Topic :: Utilities",
 ]
 
 dependencies = [
-    "typer>=0.9.0",
+    "typer>=0.27.2",
     "shellingham>=1.5.0",
     "rich>=13.0.0",
-    "google-auth>=2.28.0",
-    "google-auth-oauthlib>=1.1.0",
-    "google-api-python-client>=2.100.0",
+    "google-auth>=2.58.1",
+    "google-auth-oauthlib>=1.4.1",
+    "google-api-python-client>=2.200.0",
     "keyring>=24.0.0",
     "json5>=0.9.14",
     "tzlocal>=5.2",
-    "tzdata>=2024.1",
+    "tzdata>=2026.4",
+    # Security floors for transitive dependencies pulled by Google auth/HTTP clients
+    "certifi>=2026.10.19",
+    "oauthlib>=4.0.1",
+    "pyasn1>=0.6.5",
+    "urllib3>=2.8.0",
 ]
 
 [project.optional-dependencies]
 agent = [
-    "litellm>=1.0.0",
-    "ddgs>=9.0.0",
+    "litellm>=1.102.2",
+    "ddgs>=9.16.0",
+    # Security floors for transitive agent dependencies
+    "aiohttp>=3.14.4",
+    "filelock>=4.3.0",
+    "multidict>=6.9.1",
 ]
 
 [dependency-groups]
@@ -50,11 +58,27 @@ dev = [
     "pytest>=8.0.0",
     "pytest-cov>=5.0.0",
     "coverage[toml]>=7.6.0",
-    "ruff>=0.8.0",
+    "ruff>=0.16.9",
     "mypy>=1.13.0",
     "bandit>=1.7.10",
     "pip-audit>=2.7.3",
-    "build>=1.2.2",
+    "build>=1.6.1",
+]
+
+[tool.uv]
+# Security floors for transitive dependencies so uv lock/sync stays outside
+# known-vulnerable ranges even across dev/optional toolchains.
+constraint-dependencies = [
+    "aiohttp>=3.14.4",
+    "brotli>=1.2.1",
+    "brotlicffi>=1.2.1.0",
+    "certifi>=2026.10.19",
+    "filelock>=4.3.0",
+    "msgpack>=1.2.3",
+    "multidict>=6.9.1",
+    "oauthlib>=4.0.1",
+    "pyasn1>=0.6.5",
+    "urllib3>=2.8.0",
 ]
 
 [project.scripts]
@@ -87,14 +111,14 @@ fail_under = 30
 
 [tool.ruff]
 line-length = 100
-target-version = "py310"
+target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "N", "W", "UP"]
 ignore = ["E501"]
 
 [tool.mypy]
-python_version = "3.10"
+python_version = "3.12"
 warn_return_any = true
 warn_unused_ignores = true
 
