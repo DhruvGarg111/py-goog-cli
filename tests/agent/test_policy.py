@@ -208,3 +208,35 @@ def test_yes_compatibility_flag_cannot_auto_confirm_write(monkeypatch):
 
     assert called is False
     assert "declined" in result.lower() or "maximum iterations" in result.lower()
+
+
+def test_run_agent_formats_system_prompt_date_without_deprecation_warning(monkeypatch):
+    import warnings
+
+    from pygog.agent import core
+
+    captured_messages = []
+
+    class FakeCompletion:
+        def __init__(self):
+            self.choices = [SimpleNamespace(message=SimpleNamespace(tool_calls=None, content="ok"))]
+
+    @register_tool(destructive=False)
+    def read_record() -> dict:
+        return {"ok": True}
+
+    def fake_completion(**kwargs):
+        captured_messages.extend(kwargs["messages"])
+        return FakeCompletion()
+
+    fake_litellm = SimpleNamespace(completion=fake_completion)
+    monkeypatch.setitem(__import__("sys").modules, "litellm", fake_litellm)
+
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("error", DeprecationWarning)
+        result = core.run_agent("check date", model="fake")
+
+    assert result == "ok"
+    assert caught == []
+    assert "Today is " in captured_messages[0]["content"]
+    assert "{date}" not in captured_messages[0]["content"]
