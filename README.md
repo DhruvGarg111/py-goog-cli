@@ -4,7 +4,7 @@
 
 ### **Google in Your Terminal — Done Right.**
 
-[![Python 3.10+](https://img.shields.io/badge/python-3.10+-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://python.org)
+[![Python 3.12+](https://img.shields.io/badge/python-3.12+-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://python.org)
 [![License: MIT](https://img.shields.io/badge/License-MIT-22c55e?style=for-the-badge)](LICENSE)
 [![Gmail](https://img.shields.io/badge/Gmail-EA4335?style=for-the-badge&logo=gmail&logoColor=white)](https://gmail.com)
 [![Google Drive](https://img.shields.io/badge/Drive-4285F4?style=for-the-badge&logo=googledrive&logoColor=white)](https://drive.google.com)
@@ -98,7 +98,7 @@ pip install -e .
 pip install -e '.[agent]'
 ```
 
-> **Note:** Requires Python 3.10 or higher.
+> **Note:** Requires Python 3.12 or higher.
 
 ---
 

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import zoneinfo
-from datetime import datetime
+from datetime import UTC, datetime
 
 import typer
 from rich.console import Console
@@ -27,25 +27,24 @@ def now_cmd(
     config = get_config()
     tz_name = timezone or config.timezone or "local"
 
-    now = datetime.now()
+    utc_now = datetime.now(UTC)
 
-    if tz_name == "local":
-        local_str = now.strftime("%Y-%m-%d %H:%M:%S %Z")
+    if tz_name.casefold() == "local":
+        local_now = utc_now.astimezone()
+        local_str = local_now.strftime("%Y-%m-%d %H:%M:%S %Z")
         console.print(f"Local: {local_str}")
     elif tz_name.upper() == "UTC":
-        utc_now = datetime.utcnow()
         utc_str = utc_now.strftime("%Y-%m-%d %H:%M:%S UTC")
         console.print(f"UTC: {utc_str}")
     else:
         try:
             tz = zoneinfo.ZoneInfo(tz_name)
-            tz_now = datetime.now(tz)
-            tz_str = tz_now.strftime("%Y-%m-%d %H:%M:%S %Z")
-            console.print(f"{tz_name}: {tz_str}")
-        except zoneinfo.ZoneInfoNotFoundError:
+        except (zoneinfo.ZoneInfoNotFoundError, ValueError):
             console.print(f"[red]Unknown timezone:[/red] {tz_name}")
             raise typer.Exit(1)
+        tz_now = utc_now.astimezone(tz)
+        tz_str = tz_now.strftime("%Y-%m-%d %H:%M:%S %Z")
+        console.print(f"{tz_name}: {tz_str}")
 
-    if tz_name != "UTC":
-        utc_now = datetime.utcnow()
+    if tz_name.upper() != "UTC":
         console.print(f"UTC: {utc_now.strftime('%Y-%m-%d %H:%M:%S')}")

@@ -10,15 +10,13 @@ from __future__ import annotations
 import sys
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any, NoReturn, TypeVar
+from typing import Any, NoReturn
 
 import typer
 from rich.console import Console
 
 from pygog.errors import PygogError, ValidationError
 from pygog.output import print_json, print_plain
-
-T = TypeVar("T")
 
 
 @dataclass(frozen=True)
@@ -140,7 +138,7 @@ def fail_interaction(
     raise typer.Exit(exit_code)
 
 
-def execute_mutation(
+def execute_mutation[T](
     operation: Callable[[], T],
     *,
     action: str,

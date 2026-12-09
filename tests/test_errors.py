@@ -2,10 +2,9 @@ from __future__ import annotations
 
 import json
 
-import click
 import pytest
 import typer
-from typer.core import TyperGroup
+from typer.core import TyperCommand, TyperGroup
 from typer.main import get_current_context
 from typer.testing import CliRunner
 
@@ -121,6 +120,6 @@ def test_error_boundary_does_not_convert_keyboard_interrupt():
     TyperGroup.invoke = raise_interrupt
     try:
         with pytest.raises(KeyboardInterrupt):
-            cli.ErrorBoundaryGroup().invoke(click.Context(click.Command("test")))
+            cli.ErrorBoundaryGroup().invoke(typer.Context(TyperCommand("test")))
     finally:
         TyperGroup.invoke = original_invoke

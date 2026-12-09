@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import os
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any
 
 from rich.console import Console
@@ -209,7 +209,9 @@ def run_agent(
     messages = [
         {
             "role": "system",
-            "content": build_system_prompt().format(date=datetime.now().strftime("%A, %B %d, %Y")),
+            "content": build_system_prompt().format(
+                date=datetime.now(UTC).astimezone().strftime("%A, %B %d, %Y")
+            ),
         },
         {"role": "user", "content": query},
     ]

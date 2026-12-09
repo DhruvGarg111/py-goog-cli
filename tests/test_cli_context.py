@@ -4,8 +4,9 @@ from dataclasses import is_dataclass
 from importlib import import_module
 from unittest.mock import patch
 
-import click
 import pytest
+import typer
+from typer.core import TyperCommand
 from typer.testing import CliRunner
 
 from pygog import cli
@@ -381,12 +382,12 @@ def test_cli_context_is_typed_and_state_alias_remains_compatible():
 
 
 def test_cli_context_bridges_through_click_context_obj():
-    click_context = click.Context(click.Command("test"))
+    typer_context = typer.Context(TyperCommand("test"))
 
-    context = bind_context(click_context, CliContext(account="user@example.com"))
+    context = bind_context(typer_context, CliContext(account="user@example.com"))
 
-    assert click_context.obj is context
-    assert get_context(click_context) is context
+    assert typer_context.obj is context
+    assert get_context(typer_context) is context
     assert context.account == "user@example.com"
 
 
@@ -417,7 +418,8 @@ def test_explicit_color_mode_overrides_configured_color_mode():
     assert cli.err_console.is_terminal is True
 
 
-def test_global_color_mode_applies_to_real_command_output():
+def test_global_color_mode_applies_to_real_command_output(monkeypatch):
+    monkeypatch.setenv("TERM", "xterm-256color")
     config = make_config(color="auto")
 
     with (

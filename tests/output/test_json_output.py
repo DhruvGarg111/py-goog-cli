@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from pygog.output.json_output import print_json, to_json
 
@@ -19,7 +19,7 @@ def test_to_json_preserves_wrappers_pagination_and_null_fields():
 
 
 def test_to_json_serializes_datetime_without_corrupting_machine_readable_output():
-    encoded = to_json({"updated": datetime(2026, 8, 19, 12, 30, tzinfo=timezone.utc)})
+    encoded = to_json({"updated": datetime(2026, 8, 19, 12, 30, tzinfo=UTC)})
 
     assert json.loads(encoded) == {"updated": "2026-08-19 12:30:00+00:00"}
 
